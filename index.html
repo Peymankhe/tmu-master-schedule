@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Part 02 · TMU Master Schedule Interactive Explorer — Peyman Kheirkhah</title>
+<style>
+  :root {
+    --bg: #F5F6FA;
+    --white: #FFFFFF;
+    --navy: #0F172A;
+    --slate-700: #334155;
+    --slate-500: #64748B;
+    --slate-300: #CBD5E1;
+    --slate-200: #E2E8F0;
+    --slate-100: #F1F5F9;
+    --indigo: #4F46E5;
+    --purple: #9333EA;
+    --magenta: #DB2777;
+    --red: #E11D48;
+    --red-soft: #FFF1F2;
+    --purple-soft: #FAF5FF;
+    --blue: #2563EB;
+    --blue-soft: #EFF6FF;
+    --amber: #D97706;
+    --amber-soft: #FFFBEB;
+    --green: #16A34A;
+    --green-soft: #F0FDF4;
+    --shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+    --shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.04);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--navy);
+    line-height: 1.5;
+    padding-bottom: 64px;
+  }
+  .container { max-width: 1380px; margin: 0 auto; padding: 28px 24px 0; }
+
+  /* Hero Header — matching fancy-wisp-de21ab.netlify.app */
+  .hero { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+  .hero-title {
+    font-size: 36px;
+    font-weight: 900;
+    letter-spacing: -0.025em;
+    background: linear-gradient(90deg, #4338CA 0%, #7C3AED 55%, #C026D3 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    line-height: 1.15;
+  }
+  .hero-sub { font-size: 14.5px; color: var(--slate-500); font-weight: 600; margin-top: 4px; }
+  .hero-badge {
+    background: var(--white);
+    border: 1px solid var(--slate-200);
+    border-radius: 999px;
+    padding: 8px 16px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--slate-700);
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* KPI Cards */
+  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+  .kpi-card {
+    background: var(--white);
+    border: 1px solid var(--slate-200);
+    border-radius: 18px;
+    padding: 18px 20px;
+    box-shadow: var(--shadow-sm);
+  }
+  .kpi-card .k-val { font-size: 28px; font-weight: 900; color: var(--navy); line-height: 1.1; }
+  .kpi-card .k-lbl { font-size: 11px; font-weight: 800; color: var(--slate-500); letter-spacing: 0.06em; text-transform: uppercase; margin-top: 6px; }
+  .kpi-card .k-sub { font-size: 12.5px; font-weight: 600; color: var(--slate-500); margin-top: 2px; }
+
+  /* Step Navigation Bar — matching 1. Network / 2. Forward Pass style */
+  .step-nav { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 22px; }
+  .step-btn {
+    text-align: left;
+    background: var(--white);
+    border: 1.5px solid var(--slate-200);
+    border-radius: 14px;
+    padding: 13px 16px;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+    transition: all 0.16s ease;
+  }
+  .step-btn:hover { border-color: var(--indigo); transform: translateY(-1px); }
+  .step-btn .st-top { font-size: 14px; font-weight: 800; color: var(--navy); }
+  .step-btn .st-bot { font-size: 11.5px; font-weight: 600; color: var(--slate-500); margin-top: 2px; }
+  .step-btn.active {
+    background: linear-gradient(135deg, #4F46E5, #6366F1);
+    border-color: #4338CA;
+    box-shadow: 0 8px 20px rgba(79, 70, 229, 0.28);
+  }
+  .step-btn.active .st-top { color: #FFFFFF; }
+  .step-btn.active .st-bot { color: #E0E7FF; }
+
+  .view { display: none; animation: fadeIn 0.18s ease; }
+  .view.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Main Panel Cards */
+  .panel {
+    background: var(--white);
+    border: 1px solid var(--slate-200);
+    border-radius: 20px;
+    padding: 22px 24px;
+    box-shadow: var(--shadow);
+    margin-bottom: 18px;
+  }
+  .panel-hdr { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+  .panel-title { font-size: 17px; font-weight: 800; color: var(--navy); }
+
+  /* Filter Chips */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .chip {
+    border: 1.5px solid var(--slate-200);
+    background: var(--white);
+    color: var(--slate-700);
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 7px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.14s;
+  }
+  .chip:hover { border-color: var(--indigo); color: var(--indigo); }
+  .chip.active { background: var(--indigo); color: #fff; border-color: var(--indigo); }
+
+  .badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 800; padding: 4px 10px; border-radius: 999px; }
+  .badge.red { background: var(--red-soft); color: var(--red); border: 1px solid #FECDD3; }
+  .badge.purple { background: var(--purple-soft); color: var(--purple); border: 1px solid #E9D5FF; }
+  .badge.blue { background: var(--blue-soft); color: var(--blue); border: 1px solid #BFDBFE; }
+  .badge.amber { background: var(--amber-soft); color: #B45309; border: 1px solid #FDE68A; }
+  .badge.green { background: var(--green-soft); color: var(--green); border: 1px solid #BBF7D0; }
+
+  /* FULL-WIDTH ULTRA-READABLE GANTT TABLE + CHART */
+  .gantt-scroll { overflow-x: auto; }
+  .gantt-grid-hdr {
+    display: grid;
+    grid-template-columns: 64px 290px 70px 88px 1fr;
+    align-items: center;
+    padding: 10px 10px;
+    background: var(--slate-100);
+    border-radius: 12px;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--slate-500);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 8px;
+    min-width: 1120px;
+  }
+  .q-axis { display: grid; grid-template-columns: repeat(8, 1fr); text-align: left; padding-left: 4px; }
+  .g-row {
+    display: grid;
+    grid-template-columns: 64px 290px 70px 88px 1fr;
+    align-items: center;
+    padding: 7px 10px;
+    border-radius: 10px;
+    cursor: pointer;
+    border-bottom: 1px solid #F1F5F9;
+    transition: background 0.12s;
+    min-width: 1120px;
+  }
+  .g-row:hover { background: #EEF2FF; }
+  .g-row.selected { background: #E0E7FF; outline: 2px solid var(--indigo); border-bottom-color: transparent; }
+  .g-row.phase-hdr {
+    background: #F8FAFC;
+    border-top: 1px solid var(--slate-200);
+    border-bottom: 1px solid var(--slate-200);
+    font-weight: 800;
+    margin-top: 8px;
+    cursor: default;
+    padding: 8px 10px;
+  }
+  .g-row.phase-hdr:hover { background: #F8FAFC; }
+  .g-wbs { font-size: 12.5px; font-weight: 900; }
+  .g-name { font-size: 13px; font-weight: 700; color: var(--navy); padding-right: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .g-dur { font-size: 12.5px; font-weight: 800; color: var(--navy); text-align: center; background: var(--slate-100); border-radius: 6px; padding: 3px 6px; width: 54px; }
+  .g-flt { font-size: 12px; font-weight: 800; text-align: center; border-radius: 999px; padding: 3px 8px; width: 74px; }
+  .g-flt.zero { background: var(--red-soft); color: var(--red); }
+  .g-flt.has { background: var(--blue-soft); color: var(--blue); }
+
+  .g-track {
+    position: relative;
+    height: 30px;
+    background: repeating-linear-gradient(90deg, transparent, transparent calc(12.5% - 1px), #E2E8F0 calc(12.5% - 1px), #E2E8F0 12.5%);
+    border-radius: 8px;
+  }
+  .buf-zone {
+    position: absolute;
+    top: 0; bottom: 0;
+    background: rgba(22, 163, 74, 0.16);
+    border-left: 2px dashed var(--green);
+    border-right: 3px solid var(--red);
+    pointer-events: none;
+  }
+  .g-bar {
+    position: absolute;
+    top: 4px;
+    height: 22px;
+    border-radius: 999px;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 5px rgba(15, 23, 42, 0.14);
+    z-index: 3;
+  }
+  .g-bar.critA { background: linear-gradient(90deg, #E11D48, #DC2626); }
+  .g-bar.critB { background: linear-gradient(90deg, #9333EA, #C026D3); }
+  .g-bar.buf   { background: linear-gradient(90deg, #2563EB, #3B82F6); }
+  .g-bar.end   { background: linear-gradient(90deg, #15803D, #16A34A); }
+  .g-float-tail {
+    position: absolute;
+    top: 8px;
+    height: 14px;
+    background: rgba(37, 99, 235, 0.16);
+    border: 1.5px dashed #3B82F6;
+    border-left: none;
+    border-radius: 0 999px 999px 0;
+    z-index: 2;
+  }
+  .g-cure-bar {
+    position: absolute;
+    top: 7px;
+    height: 16px;
+    background: var(--amber);
+    border-radius: 4px;
+    z-index: 4;
+  }
+  .g-bar-tag {
+    position: absolute;
+    top: 6px;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--slate-700);
+    white-space: nowrap;
+    z-index: 5;
+    padding-left: 6px;
+  }
+
+  /* HORIZONTAL TASK INSPECTOR BENEATH GANTT */
+  .inspector-wide {
+    background: var(--white);
+    border: 2px solid var(--indigo);
+    border-radius: 18px;
+    padding: 20px 24px;
+    box-shadow: var(--shadow);
+    margin-bottom: 20px;
+  }
+  .insp-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .insp-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 14px; }
+  .stat-tile { background: var(--slate-100); border-radius: 12px; padding: 11px 14px; }
+  .stat-tile .sl { font-size: 10.5px; font-weight: 800; color: var(--slate-500); text-transform: uppercase; letter-spacing: 0.04em; }
+  .stat-tile .sv { font-size: 14px; font-weight: 800; color: var(--navy); margin-top: 3px; }
+  .insp-note { background: #EEF2FF; border-left: 4px solid var(--indigo); padding: 12px 16px; border-radius: 10px; font-size: 13.5px; font-weight: 600; color: var(--navy); }
+
+  /* Signature Purple-to-Pink Gradient Conclusion Banner (from Netlify sample!) */
+  .gradient-banner {
+    background: linear-gradient(90deg, #4F46E5 0%, #8B5CF6 48%, #EC4899 100%);
+    border-radius: 20px;
+    padding: 22px 28px;
+    color: #fff;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 24px;
+    margin-bottom: 18px;
+    box-shadow: 0 10px 28px rgba(79, 70, 229, 0.22);
+  }
+  .gb-big { font-size: 46px; font-weight: 900; line-height: 0.95; }
+  .gb-unit { font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.9; margin-top: 4px; }
+  .gb-text { font-size: 18px; font-weight: 700; flex: 1; min-width: 260px; }
+
+  /* 4 Numbered Takeaway Cards (matching sample!) */
+  .takeaways { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+  .tk-card {
+    background: var(--white);
+    border: 1px solid var(--slate-200);
+    border-radius: 16px;
+    padding: 18px;
+    box-shadow: var(--shadow-sm);
+  }
+  .tk-num {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--indigo); color: #fff;
+    font-size: 13px; font-weight: 900;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 10px;
+  }
+  .tk-card h4 { font-size: 14.5px; font-weight: 800; color: var(--navy); margin-bottom: 6px; }
+  .tk-card p { font-size: 12.8px; color: var(--slate-700); font-weight: 500; }
+
+  /* AON SVG */
+  .aon-wrap { overflow-x: auto; border: 1px solid var(--slate-200); border-radius: 16px; background: #F8FAFC; padding: 10px; }
+  .aon-node { cursor: pointer; transition: opacity 0.18s; }
+  .aon-node.dimmed { opacity: 0.15; }
+  .aon-edge { transition: opacity 0.18s; }
+  .aon-edge.dimmed { opacity: 0.08; }
+
+  /* 4D Tower Playback */
+  .play-bar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 16px;
+    background: var(--white); border: 1px solid var(--slate-200);
+    border-radius: 18px; padding: 16px 22px; box-shadow: var(--shadow-sm); margin-bottom: 18px;
+  }
+  .btn-play {
+    background: var(--indigo); color: #fff; border: none; border-radius: 999px;
+    padding: 10px 22px; font-weight: 800; font-size: 14px; cursor: pointer; min-width: 118px;
+  }
+  .btn-play:hover { background: #4338CA; }
+  .slider-box { flex: 1; min-width: 260px; }
+  input[type="range"] { width: 100%; accent-color: var(--indigo); cursor: pointer; }
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .preset { border: 1px solid var(--slate-300); background: var(--slate-100); color: var(--navy); font-size: 12px; font-weight: 700; padding: 5px 11px; border-radius: 999px; cursor: pointer; }
+  .preset:hover { background: #EEF2FF; border-color: var(--indigo); color: var(--indigo); }
+
+  .sim-grid { display: grid; grid-template-columns: 490px 1fr; gap: 20px; align-items: start; }
+  .tower-shell { display: grid; grid-template-columns: 1fr 104px; gap: 12px; align-items: stretch; }
+  .floor-stack { display: flex; flex-direction: column; gap: 5px; }
+  .flr-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 7px 12px; border-radius: 9px; border: 1.5px solid var(--slate-300);
+    background: var(--slate-100); font-size: 12.5px; font-weight: 800; color: var(--slate-500);
+    transition: all 0.22s ease;
+  }
+  .flr-row.st-steel  { background: var(--red-soft); border-color: var(--red); color: #9F1239; }
+  .flr-row.st-cw     { background: #FFEDD5; border-color: #EA580C; color: #9A3412; }
+  .flr-row.st-lob    { background: var(--blue-soft); border-color: var(--blue); color: #1E40AF; }
+  .flr-row.st-tile   { background: var(--amber-soft); border-color: var(--amber); color: #92400E; }
+  .flr-row.st-ffe    { background: var(--green-soft); border-color: var(--green); color: #166534; }
+  .flr-row.st-done   { background: #16A34A; border-color: #15803D; color: #FFFFFF; }
+  .flr-row.st-podium { background: #EEF2FF; border-color: var(--indigo); color: #312E81; }
+  .flr-row.st-garage { background: #E2E8F0; border-color: #475569; color: var(--navy); }
+  .grade-bar { height: 4px; background: var(--navy); border-radius: 2px; margin: 2px 0; }
+  .core-shaft {
+    border-radius: 12px; border: 2px solid var(--slate-700); background: var(--slate-200);
+    position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; text-align: center; padding: 8px;
+  }
+  .core-fill { position: absolute; bottom: 0; left: 0; right: 0; background: linear-gradient(180deg, #334155, #0F172A); transition: height 0.25s ease; }
+  .core-lbl { position: relative; z-index: 2; color: #fff; font-size: 12px; font-weight: 900; text-shadow: 0 1px 4px rgba(0,0,0,0.7); }
+
+  /* What-If Simulator */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 16px; border-radius: 14px; border: 1.5px solid var(--slate-200);
+    background: var(--slate-100); margin-top: 12px; cursor: pointer;
+  }
+  .toggle-row input { width: 20px; height: 20px; accent-color: var(--indigo); }
+  .res-box { border-radius: 18px; padding: 24px; color: #fff; margin-bottom: 16px; }
+  .res-box.ok { background: linear-gradient(135deg, #15803D, #16A34A); }
+  .res-box.warn { background: linear-gradient(135deg, #B45309, #D97706); }
+  .res-box.breach { background: linear-gradient(135deg, #BE123C, #E11D48); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--slate-200); }
+  th { background: var(--slate-100); font-weight: 800; color: var(--slate-700); font-size: 11.5px; text-transform: uppercase; }
+
+  /* Bottom Prev / Next Bar */
+  .step-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
+  .nav-pill {
+    background: var(--white); border: 1.5px solid var(--slate-300); color: var(--navy);
+    font-size: 13.5px; font-weight: 800; padding: 10px 20px; border-radius: 12px; cursor: pointer;
+    box-shadow: var(--shadow-sm); transition: all 0.15s;
+  }
+  .nav-pill:hover:not(:disabled) { border-color: var(--indigo); color: var(--indigo); background: #EEF2FF; }
+  .nav-pill:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  @media (max-width: 1080px) {
+    .kpi-row, .takeaways, .insp-stats { grid-template-columns: repeat(2, 1fr); }
+    .step-nav { grid-template-columns: repeat(2, 1fr); }
+    .sim-grid, .grid-2 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <!-- Hero -->
+  <div class="hero">
+    <div>
+      <h1 class="hero-title">Master Schedule – Interactive Explorer</h1>
+      <div class="hero-sub">Part 02 · TMU Church &amp; McGill Student Residence · Microsoft Project Baseline &amp; Dual Critical Path</div>
+    </div>
+    <div class="hero-badge">NEXUS Team · Peyman Kheirkhah</div>
+  </div>
+
+  <!-- 4 Top KPI Cards -->
+  <div class="kpi-row">
+    <div class="kpi-card">
+      <div class="k-val">439 days</div>
+      <div class="k-lbl">Working Duration</div>
+      <div class="k-sub">Oct 6, 2025 → Jul 14, 2027</div>
+    </div>
+    <div class="kpi-card">
+      <div class="k-val" style="color:var(--red)">18 / 24</div>
+      <div class="k-lbl">Critical Tasks (TF = 0)</div>
+      <div class="k-sub">Splits into Branch A &amp; Branch B</div>
+    </div>
+    <div class="kpi-card">
+      <div class="k-val" style="color:var(--green)">21 days</div>
+      <div class="k-lbl">Schedule Buffer</div>
+      <div class="k-sub">32 Cal. Days Before Aug 15 LD</div>
+    </div>
+    <div class="kpi-card">
+      <div class="k-val" style="color:var(--indigo)">$320,000</div>
+      <div class="k-lbl">LD Penalty Shield</div>
+      <div class="k-sub">vs. $10,000 / Calendar Day LD</div>
+    </div>
+  </div>
+
+  <!-- 5 Step Selector Cards -->
+  <div class="step-nav">
+    <button class="step-btn active" onclick="goStep(0)">
+      <div class="st-top">1. Gantt &amp; Baseline</div>
+      <div class="st-bot">Durations, float tails &amp; inspector</div>
+    </button>
+    <button class="step-btn" onclick="goStep(1)">
+      <div class="st-top">2. 24-Task AON Map</div>
+      <div class="st-bot">Dual critical path &amp; LS / LF</div>
+    </button>
+    <button class="step-btn" onclick="goStep(2)">
+      <div class="st-top">3. 4D Tower Playback</div>
+      <div class="st-bot">Bottom-up L1→L11 &amp; Core</div>
+    </button>
+    <button class="step-btn" onclick="goStep(3)">
+      <div class="st-top">4. What-If Recovery</div>
+      <div class="st-bot">Live delay &amp; LD simulator</div>
+    </button>
+    <button class="step-btn" onclick="goStep(4)">
+      <div class="st-top">5. Curing &amp; Summary</div>
+      <div class="st-bot">CSA A23.1, A1–A40 &amp; Part 03</div>
+    </button>
+  </div>
+
+  <!-- ==================== STEP 1: FULL-WIDTH GANTT + INSPECTOR BENEATH ==================== -->
+  <section id="step-0" class="view active">
+    <div class="panel">
+      <div class="panel-hdr">
+        <div class="panel-title">22-Month Master Schedule Gantt Chart (Duration &amp; Float Visible on Every Row)</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <span class="badge red">Crit Path A (TF=0)</span>
+          <span class="badge purple">Crit Path B (TF=0)</span>
+          <span class="badge blue">Buffered + Dashed Float Tail</span>
+          <span class="badge amber">CSA A23.1 Curing Lag</span>
+          <span class="badge green">21d Buffer → Aug 15</span>
+        </div>
+      </div>
+
+      <div class="chips">
+        <button class="chip active" onclick="filterGantt('all', this)">All 24 Tasks</button>
+        <button class="chip" onclick="filterGantt('crit', this)">Critical Path Only (18)</button>
+        <button class="chip" onclick="filterGantt('buf', this)">Buffered Tasks Only (6)</button>
+        <button class="chip" onclick="filterGantt('cure', this)">CSA A23.1 Curing Gates (4)</button>
+        <button class="chip" onclick="filterGantt('watch', this)">Watch-List (10–12d Float)</button>
+      </div>
+
+      <div class="gantt-scroll">
+        <div class="gantt-grid-hdr">
+          <div>WBS</div>
+          <div>Activity Name</div>
+          <div style="text-align:center">Days</div>
+          <div style="text-align:center">Buffer</div>
+          <div class="q-axis">
+            <div>Q4 '25</div><div>Q1 '26</div><div>Q2 '26</div><div>Q3 '26</div>
+            <div>Q4 '26</div><div>Q1 '27</div><div>Q2 '27</div><div>Q3 '27</div>
+          </div>
+        </div>
+        <div id="gantt-body"></div>
+      </div>
+    </div>
+
+    <!-- Horizontal Task Inspector placed cleanly BENEATH the Gantt Chart -->
+    <div class="inspector-wide">
+      <div class="insp-top">
+        <div>
+          <div style="font-size:11.5px;font-weight:800;color:var(--indigo);letter-spacing:0.06em;text-transform:uppercase;">Selected Task Inspector (Click any row above)</div>
+          <div style="font-size:20px;font-weight:900;color:var(--navy);margin-top:2px;" id="insp-title">1.5.4 Suite Fit-Out, L1–L11 (350 Beds &amp; FF&amp;E)</div>
+        </div>
+        <span class="badge purple" id="insp-badge">CRITICAL BRANCH B · TF = 0</span>
+      </div>
+      <div class="insp-stats">
+        <div class="stat-tile"><div class="sl">MS Project ID / Dur</div><div class="sv" id="insp-dur">ID 25 · 75 Days</div></div>
+        <div class="stat-tile"><div class="sl">Total Float (Buffer)</div><div class="sv" id="insp-tf">0 Working Days</div></div>
+        <div class="stat-tile"><div class="sl">Early Start → Finish</div><div class="sv" id="insp-es">Feb 10 → May 28, 2027</div></div>
+        <div class="stat-tile"><div class="sl">Late Start → Finish</div><div class="sv" id="insp-ls">Feb 10 → May 28, 2027</div></div>
+        <div class="stat-tile"><div class="sl">Predecessors</div><div class="sv" id="insp-pred">1.4.1 SS+20d, 1.5.1 SS+15d</div></div>
+      </div>
+      <div class="insp-note" id="insp-note"></div>
+    </div>
+  </section>
+
+  <!-- ==================== STEP 2: 24-TASK AON NETWORK ==================== -->
+  <section id="step-1" class="view">
+    <div class="panel">
+      <div class="panel-hdr">
+        <div class="panel-title">Full 24-Task AON Network &amp; Dual Critical Path Map</div>
+        <span style="font-size:12.5px;font-weight:700;color:var(--slate-500);">Click any node to isolate its upstream &amp; downstream dependencies</span>
+      </div>
+      <div class="chips" id="aon-chips">
+        <button class="chip active" onclick="highlightAon('all', this)">All 24 Tasks</button>
+        <button class="chip" onclick="highlightAon('critA', this)">Critical Path A (MEP &amp; Elevators)</button>
+        <button class="chip" onclick="highlightAon('critB', this)">Critical Path B (350-Bed Suite Fit-Out)</button>
+        <button class="chip" onclick="highlightAon('buf', this)">6 Buffered Tasks (Shows LS / LF)</button>
+        <button class="chip" onclick="highlightAon('cure', this)">CSA A23.1 Curing Gates (4 Gold Links)</button>
+      </div>
+      <div class="aon-wrap">
+        <svg id="aon-svg" viewBox="0 0 1860 850" style="width:100%;min-width:1180px;height:auto;display:block;"></svg>
+      </div>
+      <div id="aon-info" class="insp-note" style="margin-top:14px;">
+        <strong>Dual Critical Path Architecture:</strong> 18 of 24 tasks carry zero float. After Roof Structure (1.3.4), the critical path splits into <strong>Branch A</strong> (Mechanical → Electrical → 3 Elevators) and <strong>Branch B</strong> (75-day Suite Fit-Out &amp; FF&amp;E), converging on Commissioning (1.6.1) and Occupancy (1.6.2).
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== STEP 3: 4D TOWER PLAYBACK ==================== -->
+  <section id="step-2" class="view">
+    <div class="play-bar">
+      <button class="btn-play" id="btn-play" onclick="togglePlay()">▶ Play</button>
+      <div class="slider-box">
+        <div style="display:flex;justify-content:space-between;font-size:14px;font-weight:800;color:var(--navy);margin-bottom:4px;">
+          <span id="sim-date-lbl">Day 340 / 439 · Mar 15, 2027</span>
+          <span id="sim-pct-lbl" style="color:var(--indigo)">77% done</span>
+        </div>
+        <input type="range" id="sim-slider" min="1" max="439" value="340" oninput="updateTowerSim(this.value)" />
+        <div class="presets">
+          <button class="preset" onclick="jumpSim(165)">P2/P1 Pour (Jul '26)</button>
+          <button class="preset" onclick="jumpSim(238)">L1 Transfer +7d Cure (Sep '26)</button>
+          <button class="preset" onclick="jumpSim(262)">Core Ahead of Steel (Nov '26)</button>
+          <button class="preset" onclick="jumpSim(340)">Spring '27 Bottom-Up Snapshot (Mar '27)</button>
+          <button class="preset" onclick="jumpSim(439)">Handover (Jul 14, '27)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sim-grid">
+      <div class="panel">
+        <div class="panel-hdr"><div class="panel-title">14-Level Cross-Section (P2 → Roof)</div><span class="badge blue">Bottom-Up Flow</span></div>
+        <div class="tower-shell">
+          <div class="floor-stack" id="tower-floors"></div>
+          <div class="core-shaft">
+            <div class="core-fill" id="core-fill" style="height:100%"></div>
+            <div class="core-lbl">
+              CONCRETE<br>CORE<br><span style="color:#FDE047">1.3.2</span><br><br>
+              <span id="core-txt">Topped Out</span><br><br>
+              <span style="font-size:10.5px;color:#BFDBFE">P2 → Roof<br>24h Jump<br>5d / Flr</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div class="panel" style="margin-bottom:0">
+          <div class="panel-hdr"><div class="panel-title">Active Tasks on Selected Day</div><span class="badge red" id="sim-phase">Phase 1.5</span></div>
+          <div id="sim-active" style="display:flex;flex-direction:column;gap:10px;"></div>
+        </div>
+        <div class="panel" style="margin-bottom:0">
+          <div class="panel-hdr"><div class="panel-title">Floor Stage Color Key</div></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div class="flr-row st-steel"><span>Steel &amp; Deck</span><span>1.3.3</span></div>
+            <div class="flr-row st-cw"><span>Curtain Wall</span><span>1.4.1</span></div>
+            <div class="flr-row st-lob"><span>Framing/MEP/Drywall</span><span>1.5.4.1</span></div>
+            <div class="flr-row st-tile"><span>Tiling &amp; Flooring</span><span>1.5.4.2</span></div>
+            <div class="flr-row st-ffe"><span>Paint, Doors &amp; FF&amp;E</span><span>1.5.4.2</span></div>
+            <div class="flr-row st-done"><span>Commissioned</span><span>1.6</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== STEP 4: WHAT-IF RECOVERY SIMULATOR ==================== -->
+  <section id="step-3" class="view">
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-hdr"><div class="panel-title">Test a Critical-Path Delay &amp; Recovery Shields</div></div>
+        <label style="font-size:13px;font-weight:800;color:var(--navy);display:block;margin-bottom:6px;">Impacted Critical Task:</label>
+        <select id="wi-task" onchange="updateWhatIf()" style="width:100%;padding:11px 14px;border-radius:12px;border:1.5px solid var(--slate-300);font-weight:700;font-size:13.5px;margin-bottom:18px;">
+          <option>1.1.2 Regulatory Approvals &amp; EIA (Critical Spine)</option>
+          <option>1.2.2 Bulk Excavation &amp; Dewatering (Critical Spine)</option>
+          <option>1.3.3 Tower Steel &amp; Composite Slabs (Critical Spine)</option>
+          <option>1.5.1 Mechanical HVAC &amp; Plumbing (Critical Branch A)</option>
+          <option selected>1.5.4 Suite Fit-Out L1–L11 + FF&amp;E (Critical Branch B)</option>
+        </select>
+
+        <div style="display:flex;justify-content:space-between;font-size:14px;font-weight:800;margin-bottom:6px;">
+          <span>Simulated Critical Delay:</span>
+          <span id="wi-delay-val" style="color:var(--red)">+15 Working Days</span>
+        </div>
+        <input type="range" id="wi-delay" min="0" max="40" value="15" oninput="updateWhatIf()" />
+
+        <label class="toggle-row">
+          <div>
+            <div style="font-weight:800;font-size:13.5px;">Activate Saturday Overtime Reserve (A13)</div>
+            <div style="font-size:12px;color:var(--slate-500);font-weight:600;">5-day baseline leaves Saturdays unallocated (recovers up to 12 working days)</div>
+          </div>
+          <input type="checkbox" id="wi-sat" onchange="updateWhatIf()" />
+        </label>
+        <label class="toggle-row">
+          <div>
+            <div style="font-weight:800;font-size:13.5px;">Deploy $600K EMV Trade Acceleration (A24)</div>
+            <div style="font-size:12px;color:var(--slate-500);font-weight:600;">Owner-funded extra gangs on WBS 1.5.4 (recovers up to 10 working days)</div>
+          </div>
+          <input type="checkbox" id="wi-emv" onchange="updateWhatIf()" />
+        </label>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr"><div class="panel-title">Live Impact on August 15, 2027 Deadline</div></div>
+        <div id="wi-box" class="res-box ok">
+          <div style="font-size:12px;font-weight:800;letter-spacing:0.06em;opacity:0.9;" id="wi-tag">DEADLINE PROTECTED</div>
+          <div style="font-size:34px;font-weight:900;margin:4px 0;" id="wi-date">August 4, 2027</div>
+          <div style="font-size:14px;font-weight:700;" id="wi-sum">6 working days of buffer remain ($0 Liquidated Damages).</div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div class="stat-tile"><div class="sl">Net Slip</div><div class="sv" id="wi-slip">+15 Working Days</div></div>
+          <div class="stat-tile"><div class="sl">Buffer Left</div><div class="sv" id="wi-buf">6 Working Days</div></div>
+          <div class="stat-tile"><div class="sl">Days Past Aug 15</div><div class="sv" id="wi-late">0 Calendar Days</div></div>
+          <div class="stat-tile"><div class="sl">Liquidated Damages</div><div class="sv" id="wi-ld" style="color:var(--green)">$0</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== STEP 5: CURING, RECONCILIATION & CONCLUSION ==================== -->
+  <section id="step-4" class="view">
+    <div class="gradient-banner">
+      <div>
+        <div class="gb-big">439</div>
+        <div class="gb-unit">Working Days</div>
+      </div>
+      <div class="gb-text">Substantial Completion lands on <strong>July 14, 2027</strong> — delivering a <strong>21-working-day (32-calendar-day) buffer</strong> ahead of the August 15, 2027 hard deadline ($10,000/day LD).</div>
+    </div>
+
+    <div class="takeaways">
+      <div class="tk-card">
+        <div class="tk-num">1</div>
+        <h4>Dual Critical Path Control</h4>
+        <p>18 of 24 tasks carry zero float. Both Branch A (MEP/Elevators) and Branch B (75d Suite Fit-Out) govern Commissioning and Occupancy.</p>
+      </div>
+      <div class="tk-card">
+        <div class="tk-num">2</div>
+        <h4>CSA A23.1 Curing Built In</h4>
+        <p>+5d summer curing lags in P2/P1 &amp; podium, +7d cylinder-break verified hold (≥70% f'c) before tower steel, and 24–48h jump-form core.</p>
+      </div>
+      <div class="tk-card">
+        <div class="tk-num">3</div>
+        <h4>Core Leads Beams by 38–54d</h4>
+        <p>P2/P1 core walls pour in Phase 1.2; 1.3.2 climbs 12 above-grade storeys (5d/flr) well ahead of steel beam connections (100% f'c).</p>
+      </div>
+      <div class="tk-card">
+        <div class="tk-num">4</div>
+        <h4>3 Recovery Shields</h4>
+        <p>Winter hoarding/heat (A37), unallocated Saturdays (A13), and $600K EMV acceleration contingency (A24) protect August 15.</p>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-hdr"><div class="panel-title">Master Schedule vs. Part 03 Reconciliation (A36)</div></div>
+        <table>
+          <thead><tr><th>Scope</th><th>Master Schedule</th><th>Part 03 Model</th><th>Key Bridge</th></tr></thead>
+          <tbody>
+            <tr><td><strong>1.2 Substructure</strong></td><td><strong>115d (~23 wks)</strong></td><td>19 wks (AON)</td><td>Refined durations, SS+15d overlaps &amp; +5d curing lag.</td></tr>
+            <tr><td><strong>1.5.4 Suite Fit-Out</strong></td><td><strong>75 working days</strong></td><td>40 days (LoB)</td><td>40d LoB + 35d for Tiling/Flooring, Fire Doors, Paint &amp; 350-Bed FF&amp;E.</td></tr>
+            <tr><td><strong>Calendar Basis</strong></td><td>Ontario 5-Day</td><td>Continuous</td><td>17 Ontario holidays, Civic Holiday &amp; Dec 29–31 shutdowns (A13).</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="panel">
+        <div class="panel-hdr"><div class="panel-title">Key Schedule Assumptions (A1–A40 Synced)</div></div>
+        <table>
+          <thead><tr><th>Ref</th><th>Verified Project Assumption</th></tr></thead>
+          <tbody>
+            <tr><td><strong>A3 / A34</strong></td><td>Hybrid concrete shear-wall cores (P2→Roof) + steel frame &amp; composite deck; 32 podium transfer beams &amp; L1 2-hr fire sep.</td></tr>
+            <tr><td><strong>A12 / A13</strong></td><td>NTP Oct 6, 2025 → Jul 14, 2027 (439d); Ontario 5-day calendar + Dec 29–31 shutdowns; Saturdays kept for recovery.</td></tr>
+            <tr><td><strong>A35</strong></td><td>CSA A23.1 curing lags (+5d/+7d), ≥70% f'c cylinder break verification, Type HE core mix, &amp; cold-weather protection.</td></tr>
+            <tr><td><strong>A37 / A40</strong></td><td>Watertight lower floors + winter heat for Feb–Mar fit-out overlap; 21 working days / 32 cal. days before Aug 15 LD.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Linear Prev / Next Step Bar -->
+  <div class="step-footer">
+    <button class="nav-pill" id="btn-prev" onclick="goStep(currentStep - 1)">← Previous</button>
+    <span style="font-size:12.5px;font-weight:700;color:var(--slate-500);" id="step-counter">Step 1 of 5 · Gantt &amp; Baseline</span>
+    <button class="nav-pill" id="btn-next" onclick="goStep(currentStep + 1)">Next →</button>
+  </div>
+</div>
+
+<script>
+const T_START = new Date('2025-10-01T12:00:00');
+const T_END   = new Date('2027-09-01T12:00:00');
+const TOT_MS  = T_END - T_START;
+
+const TASKS = [
+  { id:2,  wbs:"1.1.1", phase:"1.1 Pre-Construction & Approvals (90d)", name:"PM Plan, Surveys & IFC Design (BIM LOD 350)", dur:60, es:"2025-10-06", ef:"2026-01-06", ls:"2025-10-06", lf:"2026-01-06", tf:0,  kind:"critA", pred:"START (Oct 6, 2025)", cure:false, note:"Owner PM level-of-effort (A10), geotechnical/surveys, and Issued-for-Construction drawings." },
+  { id:3,  wbs:"1.1.2", phase:"1.1 Pre-Construction & Approvals (90d)", name:"Regulatory Approvals & EIA (Staged Permits)", dur:65, es:"2025-11-11", ef:"2026-02-18", ls:"2025-11-11", lf:"2026-02-18", tf:0,  kind:"critA", pred:"1.1.1 SS+25d", cure:false, note:"Staged conditional shoring & excavation permit (A7) enables early substructure start." },
+  { id:4,  wbs:"1.1.3", phase:"1.1 Pre-Construction & Approvals (90d)", name:"Procurement & Contract Award (Long-Lead)", dur:40, es:"2025-12-16", ef:"2026-02-18", ls:"2025-12-16", lf:"2026-02-18", tf:0,  kind:"critA", pred:"1.1.1 SS+35d, 1.1.2 SS+25d", cure:false, note:"CCDC 2 stipulated price contract award (A2) locking steel, curtain wall, and Option B heat-pump HVAC (A6)." },
+
+  { id:6,  wbs:"1.2.1", phase:"1.2 Substructure & Parking (115d)", name:"Site Mobilization & Shoring [AON A]", dur:25, es:"2026-02-19", ef:"2026-03-25", ls:"2026-02-19", lf:"2026-03-25", tf:0,  kind:"critA", pred:"1.1.2 FS, 1.1.3 FS", cure:false, note:"Existing surface lot — no demolition required (A8). Caisson wall & tieback shoring." },
+  { id:7,  wbs:"1.2.2", phase:"1.2 Substructure & Parking (115d)", name:"Bulk Excavation & Dewatering [AON B]", dur:35, es:"2026-03-12", ef:"2026-04-30", ls:"2026-03-12", lf:"2026-04-30", tf:0,  kind:"critA", pred:"1.2.1 SS+15d", cure:false, note:"2-level underground garage excavation; backed by $600K soil & $500K groundwater EMV contingency (A24)." },
+  { id:8,  wbs:"1.2.3", phase:"1.2 Substructure & Parking (115d)", name:"Municipal Utility Connections [AON C]", dur:25, es:"2026-03-12", ef:"2026-04-16", ls:"2026-04-09", lf:"2026-05-14", tf:20, kind:"buf",   pred:"1.2.1 SS+15d", cure:false, note:"20 working days of buffer (LS Apr 9 → LF May 14, 2026). City of Toronto water, storm, sanitary & hydro stubs." },
+  { id:9,  wbs:"1.2.4", phase:"1.2 Substructure & Parking (115d)", name:"Foundations & Elevator Pits [AON D]", dur:25, es:"2026-05-01", ef:"2026-06-05", ls:"2026-05-01", lf:"2026-06-05", tf:0,  kind:"critA", pred:"1.2.2 FS", cure:false, note:"Mat/spread footings and below-grade elevator pits at bottom of P2." },
+  { id:10, wbs:"1.2.5", phase:"1.2 Substructure & Parking (115d)", name:"Waterproofing & Drainage [AON E]", dur:20, es:"2026-05-15", ef:"2026-06-12", ls:"2026-05-15", lf:"2026-06-12", tf:0,  kind:"critA", pred:"1.2.2 FS, 1.2.3 FS, 1.2.4 SS+10d", cure:false, note:"Blindside waterproofing, weeping tile, and drainage membrane flow-tested to sump pits." },
+  { id:11, wbs:"1.2.6", phase:"1.2 Substructure & Parking (115d)", name:"Parking Levels P2 & P1 (80 Stalls) [AON F]", dur:35, es:"2026-06-15", ef:"2026-08-04", ls:"2026-06-15", lf:"2026-08-04", tf:0,  kind:"critA", pred:"1.2.4 FS+5d (Cure), 1.2.5 FS", cure:true, note:"★ CSA A23.1 +5d curing lag (9–10 cal. days) after foundations (A35). Includes P2/P1 CIP slabs and below-grade core/stair walls." },
+
+  { id:13, wbs:"1.3.1", phase:"1.3 Superstructure Structural Frame (122d)", name:"Podium & 32 Steel Transfer Beams", dur:30, es:"2026-08-12", ef:"2026-09-23", ls:"2026-08-12", lf:"2026-09-23", tf:0,  kind:"critA", pred:"1.2.6 FS+5d (Cure)", cure:true, note:"★ CSA A23.1 +5d summer curing lag after P1 slab (A35). 32 transfer beams (8.70 US tons, $27,840, A21) + OBC 2-hr fire separation at L1 (A34)." },
+  { id:14, wbs:"1.3.2", phase:"1.3 Superstructure Structural Frame (122d)", name:"Concrete Shear-Wall Cores (Jump-Form)", dur:60, es:"2026-08-26", ef:"2026-11-19", ls:"2026-09-11", lf:"2026-12-07", tf:12, kind:"buf",   pred:"1.2.6 FS, 1.3.1 SS+10d", cure:false, note:"WATCH-LIST (12d buffer; LS Sep 11 → LF Dec 7). Climbs 12 above-grade storeys at 5d/floor (24–48h Type HE strip), staying 38–54 cal. days ahead of steel beams (A3/A35)." },
+  { id:15, wbs:"1.3.3", phase:"1.3 Superstructure Structural Frame (122d)", name:"Steel Frame & Composite Slabs, L1–L11", dur:65, es:"2026-10-05", ef:"2027-01-12", ls:"2026-10-05", lf:"2027-01-12", tf:0,  kind:"critA", pred:"1.3.1 FS+7d (Cure), 1.3.2 SS+15d", cure:true, note:"★ CSA A23.1 +7d curing lag (12 cal. days) verified by 7-day cylinder break test (≥70% f'c, A35). Composite metal decking minimizes reshoring (A3)." },
+  { id:16, wbs:"1.3.4", phase:"1.3 Superstructure Structural Frame (122d)", name:"Roof Structure & Mechanical Penthouse", dur:20, es:"2027-01-13", ef:"2027-02-09", ls:"2027-01-13", lf:"2027-02-09", tf:0,  kind:"critA", pred:"1.3.2 FS, 1.3.3 FS", cure:false, note:"Tops out tower steel and penthouse; cold-weather concrete pours (<10°C) protected by heated enclosures (A35)." },
+
+  { id:18, wbs:"1.4.1", phase:"1.4 Exterior Enclosure & Ground Retail (90d)", name:"Curtain Wall & Podium Cladding", dur:55, es:"2026-11-10", ef:"2027-02-02", ls:"2027-01-05", lf:"2027-03-30", tf:40, kind:"buf",   pred:"1.3.3 SS+25d", cure:false, note:"40d buffer (LS Jan 5 → LF Mar 30, 2027). Encloses lower residential floors bottom-up to create watertight winter zones (A37)." },
+  { id:19, wbs:"1.4.2", phase:"1.4 Exterior Enclosure & Ground Retail (90d)", name:"Roofing (Inverted & Green Roof)", dur:25, es:"2027-02-18", ef:"2027-03-24", ls:"2027-03-25", lf:"2027-04-28", tf:25, kind:"buf",   pred:"1.3.4 FS+5d (Cure)", cure:true, note:"★ CSA A23.1 +5d curing lag (9 cal. days) after roof slab (A35). 25d buffer (LS Mar 25 → LF Apr 28, 2027)." },
+  { id:20, wbs:"1.4.3", phase:"1.4 Exterior Enclosure & Ground Retail (90d)", name:"Ground Retail Shell (6,000 sq. ft.)", dur:35, es:"2026-12-01", ef:"2027-01-26", ls:"2027-02-16", lf:"2027-04-13", tf:55, kind:"buf",   pred:"1.3.1 FS+15d, 1.4.1 SS+15d", cure:false, note:"Largest buffer (55d; LS Feb 16 → LF Apr 13, 2027). Base-building grey shell with capped/metered stubs (A4/A38); tenant fit-out excluded." },
+
+  { id:22, wbs:"1.5.1", phase:"1.5 Interior Fit-Out & MEP — Dual Critical (90d)", name:"Mechanical: Heat-Pump HVAC, Plumbing [Branch A]", dur:65, es:"2027-01-20", ef:"2027-04-22", ls:"2027-01-20", lf:"2027-04-22", tf:0,  kind:"critA", pred:"1.3.3 SS+30d, 1.3.4 SS+5d", cure:false, note:"CRITICAL BRANCH A: Option B electric heat-pump plant ($664,423 25-yr LCC savings, A6/A32) + vertical risers." },
+  { id:23, wbs:"1.5.2", phase:"1.5 Interior Fit-Out & MEP — Dual Critical (90d)", name:"Electrical & Life-Safety Systems [Branch A]", dur:55, es:"2027-02-03", ef:"2027-04-22", ls:"2027-02-03", lf:"2027-04-22", tf:0,  kind:"critA", pred:"1.5.1 SS+10d", cure:false, note:"CRITICAL BRANCH A: Main switchgear, fire alarm, emergency power, and BAS integration." },
+  { id:24, wbs:"1.5.3", phase:"1.5 Interior Fit-Out & MEP — Dual Critical (90d)", name:"Elevators (2 Passenger + 1 Service) [Branch A]", dur:45, es:"2027-02-25", ef:"2027-04-29", ls:"2027-02-25", lf:"2027-04-29", tf:0,  kind:"critA", pred:"1.3.4 FS, 1.5.2 SS+15d", cure:false, note:"CRITICAL BRANCH A: 3 elevators running P2 to L11 inside concrete core (A5); feeds directly into TSSA commissioning." },
+  { id:25, wbs:"1.5.4", phase:"1.5 Interior Fit-Out & MEP — Dual Critical (90d)", name:"Suite Fit-Out, L1–L11 (350 Beds & FF&E) [Branch B]", dur:75, es:"2027-02-10", ef:"2027-05-28", ls:"2027-02-10", lf:"2027-05-28", tf:0,  kind:"critB", pred:"1.4.1 SS+20d, 1.5.1 SS+15d", cure:false, note:"CRITICAL BRANCH B: 40d LoB (Framing → MEP → Drywall/Paint) + 35d for Tiling & Flooring → Fire Doors, Painting, Hoist Close-In & 350-Bed FF&E (A9). Backed by Winter Heat (A37) & $600K EMV (A24)." },
+  { id:26, wbs:"1.5.5", phase:"1.5 Interior Fit-Out & MEP — Dual Critical (90d)", name:"Common Areas & Amenities (Lobby, Lounges)", dur:35, es:"2027-04-02", ef:"2027-05-20", ls:"2027-04-16", lf:"2027-06-03", tf:10, kind:"buf",   pred:"1.4.3 FS, 1.5.4 SS+35d", cure:false, note:"WATCH-LIST (10d buffer; LS Apr 16 → LF Jun 3, 2027). Includes $100K lobby reception/security millwork allowance (A23)." },
+
+  { id:28, wbs:"1.6.1", phase:"1.6 Commissioning & Turnover (52d)", name:"Systems Testing & Commissioning (MEP, TSSA)", dur:25, es:"2027-04-30", ef:"2027-06-04", ls:"2027-04-30", lf:"2027-06-04", tf:0,  kind:"critA", pred:"1.4.2/1.5.1–3 FS, 1.5.4 SS+55d", cure:false, note:"Convergence point for Branch A (MEP/Elec/Elevators) and Branch B (Suite Fit-Out SS+55d)." },
+  { id:29, wbs:"1.6.2", phase:"1.6 Commissioning & Turnover (52d)", name:"Inspections & City of Toronto Occupancy", dur:15, es:"2027-06-07", ef:"2027-06-25", ls:"2027-06-07", lf:"2027-06-25", tf:0,  kind:"critA", pred:"1.5.4 FS, 1.5.5 FS, 1.6.1 FS", cure:false, note:"Requires 100% completion of suites, FF&E, common areas, and life-safety commissioning." },
+  { id:30, wbs:"1.6.3", phase:"1.6 Commissioning & Turnover (52d)", name:"Deficiencies, Sub. Completion & Handover", dur:12, es:"2027-06-28", ef:"2027-07-14", ls:"2027-06-28", lf:"2027-07-14", tf:0,  kind:"end",   pred:"1.6.2 FS", cure:false, note:"Substantial Completion on Wed, Jul 14, 2027 — 21 working days (32 calendar days) ahead of Aug 15, 2027 Hard Deadline (A12/A40)." }
+];
+
+const STEP_NAMES = ["Gantt & Baseline", "24-Task AON Map", "4D Tower Playback", "What-If Recovery", "Curing & Summary"];
+let currentStep = 0;
+
+function fmtDate(iso) {
+  return new Date(iso + 'T12:00:00').toLocaleDateString('en-CA', { month:'short', day:'numeric', year:'numeric' });
+}
+function pctPos(iso) {
+  return ((new Date(iso + 'T12:00:00') - T_START) / TOT_MS) * 100;
+}
+
+function goStep(idx) {
+  if (idx < 0 || idx >= 5) return;
+  currentStep = idx;
+  document.querySelectorAll('.view').forEach((v, i) => v.classList.toggle('active', i === idx));
+  document.querySelectorAll('.step-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+  document.getElementById('btn-prev').disabled = (idx === 0);
+  document.getElementById('btn-next').disabled = (idx === 4);
+  document.getElementById('step-counter').textContent = `Step ${idx + 1} of 5 · ${STEP_NAMES[idx]}`;
+  if (idx === 1 && !window._aonDone) { drawAon(); window._aonDone = true; }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ==================== STEP 1: FULL-WIDTH GANTT ====================
+let gFilter = 'all';
+let selWbs = '1.5.4';
+
+function renderGantt() {
+  const body = document.getElementById('gantt-body');
+  body.innerHTML = '';
+  const bufLeft = pctPos('2027-07-14');
+  const bufWidth = pctPos('2027-08-15') - bufLeft;
+  let lastPhase = '';
+
+  TASKS.forEach(t => {
+    if (gFilter === 'crit' && t.tf !== 0) return;
+    if (gFilter === 'buf' && t.tf === 0) return;
+    if (gFilter === 'cure' && !t.cure) return;
+    if (gFilter === 'watch' && !(t.tf > 0 && t.tf <= 12)) return;
+
+    if (t.phase !== lastPhase) {
+      const ph = document.createElement('div');
+      ph.className = 'g-row phase-hdr';
+      ph.innerHTML = `<div style="grid-column:1/5;font-size:12.5px;color:var(--indigo);">${t.phase}</div><div class="g-track"><div class="buf-zone" style="left:${bufLeft}%;width:${bufWidth}%"></div></div>`;
+      body.appendChild(ph);
+      lastPhase = t.phase;
+    }
+
+    const left = pctPos(t.es);
+    const right = pctPos(t.ef);
+    const width = Math.max(2.0, right - left);
+    const lfRight = pctPos(t.lf);
+    const floatW = Math.max(0, lfRight - right);
+
+    const row = document.createElement('div');
+    row.className = 'g-row' + (t.wbs === selWbs ? ' selected' : '');
+    row.onclick = () => selectTask(t.wbs);
+
+    const wbsCol = t.kind==='end' ? 'var(--green)' : (t.kind==='critB' ? 'var(--purple)' : (t.tf===0 ? 'var(--red)' : 'var(--blue)'));
+    const fltHtml = t.tf === 0
+      ? `<div class="g-flt zero">0d</div>`
+      : `<div class="g-flt has">+${t.tf}d flt</div>`;
+
+    const cureHtml = t.cure ? `<div class="g-cure-bar" style="left:${Math.max(0, left - 1.1)}%;width:1.0%;" title="CSA A23.1 Curing Lag"></div>` : '';
+    const tailHtml = floatW > 0.4 ? `<div class="g-float-tail" style="left:${left + width - 0.3}%;width:${floatW + 0.3}%;" title="Buffer Window: EF → LF"></div>` : '';
+    const tagLeft = Math.min(86, left + width + floatW + 0.4);
+    const tagTxt = t.tf > 0 ? `${t.dur}d (+${t.tf}d buf)` : `${t.dur}d`;
+
+    row.innerHTML = `
+      <div class="g-wbs" style="color:${wbsCol}">${t.wbs}</div>
+      <div class="g-name" title="${t.name}">${t.name}</div>
+      <div><div class="g-dur">${t.dur}d</div></div>
+      <div>${fltHtml}</div>
+      <div class="g-track">
+        <div class="buf-zone" style="left:${bufLeft}%;width:${bufWidth}%"></div>
+        ${cureHtml}
+        ${tailHtml}
+        <div class="g-bar ${t.kind}" style="left:${left}%;width:${width}%"></div>
+        <div class="g-bar-tag" style="left:${tagLeft}%">${tagTxt}</div>
+      </div>`;
+    body.appendChild(row);
+  });
+}
+
+function selectTask(wbs) {
+  selWbs = wbs;
+  const t = TASKS.find(x => x.wbs === wbs);
+  if (!t) return;
+  document.getElementById('insp-title').textContent = `${t.wbs} · ${t.name}`;
+  document.getElementById('insp-dur').textContent = `ID ${t.id} · ${t.dur} Working Days`;
+  document.getElementById('insp-tf').textContent = t.tf === 0 ? '0 Days (Critical)' : `+${t.tf} Working Days`;
+  document.getElementById('insp-es').textContent = `${fmtDate(t.es)} → ${fmtDate(t.ef)}`;
+  document.getElementById('insp-ls').textContent = `${fmtDate(t.ls)} → ${fmtDate(t.lf)}`;
+  document.getElementById('insp-pred').textContent = t.pred;
+  document.getElementById('insp-note').textContent = t.note;
+
+  const b = document.getElementById('insp-badge');
+  if (t.kind === 'critB') { b.className = 'badge purple'; b.textContent = 'CRITICAL BRANCH B · TF = 0'; }
+  else if (t.kind === 'end') { b.className = 'badge green'; b.textContent = 'HANDOVER · 21d BUFFER'; }
+  else if (t.tf === 0) { b.className = 'badge red'; b.textContent = 'CRITICAL PATH · TF = 0'; }
+  else { b.className = 'badge blue'; b.textContent = `BUFFERED TASK · +${t.tf}d FLOAT`; }
+  renderGantt();
+}
+
+function filterGantt(mode, btn) {
+  gFilter = mode;
+  document.querySelectorAll('#step-0 .chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  renderGantt();
+}
+
+// ==================== STEP 2: AON NETWORK ====================
+const AON_POS = {
+  "1.1.1":[35,340], "1.1.2":[160,220], "1.1.3":[160,460],
+  "1.2.1":[285,340], "1.2.2":[410,220], "1.2.3":[410,480], "1.2.4":[535,220], "1.2.5":[535,450], "1.2.6":[660,340],
+  "1.3.1":[785,220], "1.3.2":[785,480], "1.3.3":[910,340], "1.3.4":[1035,200], "1.4.1":[1035,550],
+  "1.4.2":[1165,65], "1.5.1":[1165,260], "1.4.3":[1165,700],
+  "1.5.2":[1295,200], "1.5.4":[1295,480],
+  "1.5.3":[1425,200], "1.5.5":[1425,650],
+  "1.6.1":[1555,245], "1.6.2":[1658,380], "1.6.3":[1742,380]
+};
+const AON_EDGES = [
+  ["1.1.1","1.1.2","SS+25d","critA"],["1.1.1","1.1.3","SS+35d","critA"],["1.1.2","1.1.3","SS+25d","critA"],
+  ["1.1.2","1.2.1","FS","critA"],["1.1.3","1.2.1","FS","critA"],
+  ["1.2.1","1.2.2","SS+15d","critA"],["1.2.1","1.2.3","SS+15d","norm"],["1.2.2","1.2.4","FS","critA"],
+  ["1.2.2","1.2.5","FS","critA"],["1.2.3","1.2.5","FS","norm"],["1.2.4","1.2.5","SS+10d","critA"],
+  ["1.2.4","1.2.6","FS+5d Cure","cure"],["1.2.5","1.2.6","FS","critA"],
+  ["1.2.6","1.3.1","FS+5d Cure","cure"],["1.2.6","1.3.2","FS","norm"],["1.3.1","1.3.2","SS+10d","norm"],
+  ["1.3.1","1.3.3","FS+7d Cure","cure"],["1.3.2","1.3.3","SS+15d","norm"],["1.3.2","1.3.4","FS","norm"],["1.3.3","1.3.4","FS","critA"],
+  ["1.3.3","1.4.1","SS+25d","norm"],["1.3.4","1.4.2","FS+5d Cure","cure"],["1.3.1","1.4.3","FS+15d","norm"],["1.4.1","1.4.3","SS+15d","norm"],
+  ["1.3.3","1.5.1","SS+30d","critA"],["1.3.4","1.5.1","SS+5d","critA"],["1.5.1","1.5.2","SS+10d","critA"],
+  ["1.3.4","1.5.3","FS","critA"],["1.5.2","1.5.3","SS+15d","critA"],
+  ["1.4.1","1.5.4","SS+20d","norm"],["1.5.1","1.5.4","SS+15d","critB"],["1.5.4","1.6.1","SS+55d","critB"],["1.5.4","1.6.2","FS","critB"],
+  ["1.4.3","1.5.5","FS","norm"],["1.5.4","1.5.5","SS+35d","norm"],
+  ["1.4.2","1.6.1","FS","norm"],["1.5.1","1.6.1","FS","critA"],["1.5.2","1.6.1","FS","critA"],["1.5.3","1.6.1","FS","critA"],
+  ["1.5.5","1.6.2","FS","norm"],["1.6.1","1.6.2","FS","critA"],["1.6.2","1.6.3","FS","critA"]
+];
+
+function drawAon() {
+  const svg = document.getElementById('aon-svg');
+  const NW = 104, NH = 74;
+  let html = `<defs>
+    <marker id="ma" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L9 5 L0 9 z" fill="#E11D48"/></marker>
+    <marker id="mb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L9 5 L0 9 z" fill="#9333EA"/></marker>
+    <marker id="mc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L9 5 L0 9 z" fill="#D97706"/></marker>
+    <marker id="mn" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 1 L9 5 L0 9 z" fill="#2563EB"/></marker>
+  </defs>`;
+
+  html += `<rect x="1152" y="160" width="388" height="190" rx="14" fill="#FFF1F2" fill-opacity="0.7" stroke="#E11D48" stroke-width="2" stroke-dasharray="6,4"/>`;
+  html += `<text x="1166" y="182" font-size="11.5" font-weight="800" fill="#9F1239">CRITICAL PATH A · MEP &amp; ELEVATORS</text>`;
+  html += `<rect x="1256" y="446" width="182" height="122" rx="14" fill="#FAF5FF" fill-opacity="0.85" stroke="#9333EA" stroke-width="2" stroke-dasharray="6,4"/>`;
+  html += `<text x="1270" y="466" font-size="11.5" font-weight="800" fill="#6B21A8">CRITICAL PATH B · SUITES</text>`;
+
+  AON_EDGES.forEach(([u, v, lbl, st]) => {
+    const [x1, y1] = AON_POS[u], [x2, y2] = AON_POS[v];
+    const col = st==='critA' ? '#E11D48' : (st==='critB' ? '#9333EA' : (st==='cure' ? '#D97706' : '#2563EB'));
+    const mk  = st==='critA' ? 'ma' : (st==='critB' ? 'mb' : (st==='cure' ? 'mc' : 'mn'));
+    const dash = st==='norm' ? ' stroke-dasharray="5,3"' : '';
+    const sw = st==='cure' ? 3.0 : (st==='norm' ? 1.6 : 2.5);
+    let d;
+    if (Math.abs(x1 - x2) < 5) d = `M ${x1+NW/2} ${y1+NH} L ${x2+NW/2} ${y2-3}`;
+    else {
+      const px1 = x1 + NW, py1 = y1 + NH/2, px2 = x2 - 3, py2 = y2 + NH/2;
+      const dx = (px2 - px1) * 0.45;
+      d = `M ${px1} ${py1} C ${px1+dx} ${py1}, ${px2-dx} ${py2}, ${px2} ${py2}`;
+    }
+    html += `<path class="aon-edge" data-u="${u}" data-v="${v}" data-st="${st}" d="${d}" fill="none" stroke="${col}" stroke-width="${sw}"${dash} marker-end="url(#${mk})"/>`;
+  });
+
+  TASKS.forEach(t => {
+    const [x, y] = AON_POS[t.wbs];
+    const hcol = t.kind==='end' ? '#16A34A' : (t.kind==='critB' ? '#9333EA' : (t.tf===0 ? '#E11D48' : '#2563EB'));
+    const shortName = t.name.split('(')[0].split('[')[0].trim().slice(0, 16);
+    const tfTxt = t.tf === 0 ? 'TF=0' : `+${t.tf}d`;
+    const subTxt = t.tf > 0 ? `LS ${t.ls.slice(5)} · LF ${t.lf.slice(5)}` : `${t.es.slice(5)} → ${t.ef.slice(5)}`;
+    html += `<g class="aon-node" data-wbs="${t.wbs}" data-kind="${t.kind}" onclick="focusAon('${t.wbs}')">
+      <rect x="${x}" y="${y}" width="${NW}" height="${NH}" rx="9" fill="#fff" stroke="${hcol}" stroke-width="2.2"/>
+      <rect x="${x}" y="${y}" width="${NW}" height="20" rx="7" fill="${hcol}"/>
+      <text x="${x+6}" y="${y+14}" font-size="10.5" font-weight="800" fill="#fff">${t.wbs}</text>
+      <text x="${x+NW-6}" y="${y+14}" font-size="10" font-weight="800" fill="#FEF08A" text-anchor="end">${t.dur}d · ${tfTxt}</text>
+      <text x="${x+NW/2}" y="${y+40}" font-size="10" font-weight="800" fill="#0F172A" text-anchor="middle">${shortName}</text>
+      <text x="${x+NW/2}" y="${y+61}" font-size="9" font-weight="700" fill="${t.tf>0?'#1D4ED8':'#64748B'}" text-anchor="middle">${subTxt}</text>
+    </g>`;
+  });
+  svg.innerHTML = html;
+}
+
+function highlightAon(mode, btn) {
+  document.querySelectorAll('#aon-chips .chip').forEach(c => c.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  const critA = new Set(["1.1.1","1.1.2","1.1.3","1.2.1","1.2.2","1.2.4","1.2.5","1.2.6","1.3.1","1.3.3","1.3.4","1.5.1","1.5.2","1.5.3","1.6.1","1.6.2","1.6.3"]);
+  const critB = new Set(["1.1.1","1.1.2","1.1.3","1.2.1","1.2.2","1.2.4","1.2.5","1.2.6","1.3.1","1.3.3","1.3.4","1.5.1","1.5.4","1.6.1","1.6.2","1.6.3"]);
+  const cure  = new Set(["1.2.4","1.2.6","1.3.1","1.3.3","1.3.4","1.4.2"]);
+  document.querySelectorAll('.aon-node').forEach(n => {
+    const w = n.dataset.wbs, k = n.dataset.kind;
+    let ok = true;
+    if (mode==='critA') ok = critA.has(w);
+    else if (mode==='critB') ok = critB.has(w);
+    else if (mode==='buf') ok = (k==='buf');
+    else if (mode==='cure') ok = cure.has(w);
+    n.classList.toggle('dimmed', !ok);
+  });
+  document.querySelectorAll('.aon-edge').forEach(e => {
+    const u = e.dataset.u, v = e.dataset.v, st = e.dataset.st;
+    let ok = true;
+    if (mode==='critA') ok = (st==='critA'||st==='cure') && critA.has(u) && critA.has(v);
+    else if (mode==='critB') ok = (st==='critB' || ((st==='critA'||st==='cure') && critB.has(u) && critB.has(v) && !["1.5.2","1.5.3"].includes(v)));
+    else if (mode==='buf') ok = (st==='norm');
+    else if (mode==='cure') ok = (st==='cure');
+    e.classList.toggle('dimmed', !ok);
+  });
+}
+
+function focusAon(wbs) {
+  const t = TASKS.find(x => x.wbs === wbs);
+  const rel = new Set([wbs]);
+  AON_EDGES.forEach(([u, v]) => { if (u===wbs) rel.add(v); if (v===wbs) rel.add(u); });
+  document.querySelectorAll('.aon-node').forEach(n => n.classList.toggle('dimmed', !rel.has(n.dataset.wbs)));
+  document.querySelectorAll('.aon-edge').forEach(e => e.classList.toggle('dimmed', !(e.dataset.u===wbs || e.dataset.v===wbs)));
+  document.getElementById('aon-info').innerHTML =
+    `<strong>${t.wbs} ${t.name}</strong> (${t.dur}d · ${t.tf===0?'CRITICAL TF=0':`+${t.tf}d Float`}) &nbsp;|&nbsp; <strong>ES/EF:</strong> ${fmtDate(t.es)} → ${fmtDate(t.ef)} &nbsp;|&nbsp; <strong>LS/LF:</strong> ${fmtDate(t.ls)} → ${fmtDate(t.lf)} &nbsp;|&nbsp; <strong>Pred:</strong> ${t.pred}`;
+}
+
+// ==================== STEP 3: 4D TOWER ====================
+let playTimer = null;
+function dayToDate(dayNum) {
+  const d0 = new Date('2025-10-06T12:00:00'), dE = new Date('2027-07-14T12:00:00');
+  return new Date(d0.getTime() + ((dayNum - 1) / 438) * (dE - d0));
+}
+
+function updateTowerSim(val) {
+  const day = parseInt(val, 10);
+  const dt = dayToDate(day);
+  document.getElementById('sim-date-lbl').textContent = `Working Day ${day} / 439 · ${dt.toLocaleDateString('en-CA', {month:'short', day:'numeric', year:'numeric'})}`;
+  document.getElementById('sim-pct-lbl').textContent = `${Math.round((day/439)*100)}% done`;
+
+  let cPct = 0, cTxt = 'Pending';
+  if (day >= 165 && day < 215) { cPct = 18; cTxt = 'P2/P1 Walls'; }
+  else if (day >= 215 && day < 275) { cPct = 18 + ((day - 215)/60)*82; cTxt = `Jump @ L${Math.min(11, Math.max(1, Math.ceil(((day-215)/60)*12)))}`; }
+  else if (day >= 275) { cPct = 100; cTxt = 'Topped Out'; }
+  document.getElementById('core-fill').style.height = `${Math.round(cPct)}%`;
+  document.getElementById('core-txt').textContent = cTxt;
+
+  let html = '';
+  let rCls = '', rTxt = 'Pending';
+  if (day >= 390) { rCls = 'st-done'; rTxt = 'Commissioned'; }
+  else if (day >= 334) { rCls = 'st-tile'; rTxt = 'Inverted & Green Roof'; }
+  else if (day >= 309) { rCls = 'st-steel'; rTxt = 'Roof Structure & MPH'; }
+  html += `<div class="flr-row ${rCls}"><span>ROOF &amp; MPH (1.3.4)</span><span>${rTxt}</span></div>`;
+
+  for (let f = 11; f >= 1; f--) {
+    const o = f - 1;
+    let cls = '', st = 'Pending';
+    if (day >= 412 + o * 1.8) { cls = 'st-done'; st = 'Handover Ready'; }
+    else if (day >= 352 + o * 3.8) { cls = 'st-ffe'; st = 'Paint, Fire Doors & FF&E'; }
+    else if (day >= 338 + o * 3.8) { cls = 'st-tile'; st = 'Tiling & Flooring'; }
+    else if (day >= 324 + o * 3.6) { cls = 'st-lob'; st = 'Framing, MEP, Drywall'; }
+    else if (day >= 269 + o * 4.6) { cls = 'st-cw'; st = 'Curtain Wall Enclosing'; }
+    else if (day >= 244 + o * 5.6) { cls = 'st-steel'; st = 'Tower Steel & Deck'; }
+    html += `<div class="flr-row ${cls}"><span>Level L${f}</span><span>${st}</span></div>`;
+  }
+
+  let pCls = '', pTxt = 'Pending';
+  if (day >= 390) { pCls = 'st-done'; pTxt = 'Lobby & Grey Shell Ready'; }
+  else if (day >= 244) { pCls = 'st-podium'; pTxt = 'Retail Shell / Lobby'; }
+  else if (day >= 235) { pCls = 'st-tile'; pTxt = '+7d L1 Transfer Cure (≥70% f\'c)'; }
+  else if (day >= 205) { pCls = 'st-podium'; pTxt = '32 Steel Transfer Beams'; }
+  html += `<div class="flr-row ${pCls}"><span>GROUND PODIUM (1.3.1)</span><span>${pTxt}</span></div><div class="grade-bar"></div>`;
+
+  let gCls = '', gTxt = 'Pre-Construction / Permits';
+  if (day >= 205) { gCls = 'st-garage'; gTxt = 'P2/P1 Complete (80 Stalls)'; }
+  else if (day >= 165) { gCls = 'st-garage'; gTxt = 'P2 & P1 Slabs (+5d Cure)'; }
+  else if (day >= 91) { gCls = 'st-steel'; gTxt = 'Shoring, Excavation & Pits'; }
+  html += `<div class="flr-row ${gCls}"><span>P1 &amp; P2 PARKING (1.2)</span><span>${gTxt}</span></div>`;
+  document.getElementById('tower-floors').innerHTML = html;
+
+  const act = TASKS.filter(t => dt >= new Date(t.es+'T00:00:00') && dt <= new Date(t.ef+'T23:59:59'));
+  document.getElementById('sim-active').innerHTML = act.length
+    ? act.map(t => `<div class="stat-tile" style="border-left:4px solid ${t.tf===0?(t.kind==='critB'?'var(--purple)':'var(--red)'):'var(--blue)'};display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div><div class="sv">${t.wbs} ${t.name}</div><div class="sl">${fmtDate(t.es)} → ${fmtDate(t.ef)} (${t.dur}d)</div></div>
+        <span class="badge ${t.tf===0?(t.kind==='critB'?'purple':'red'):'blue'}">${t.tf===0?'CRIT':'+'+t.tf+'d'}</span>
+      </div>`).join('')
+    : `<div class="stat-tile"><div class="sv">CSA A23.1 Curing Hold / Statutory Shutdown</div><div class="sl">Concrete curing lag or Ontario holiday / Dec 29–31 shutdown.</div></div>`;
+  document.getElementById('sim-phase').textContent = act[0] ? act[0].phase.split('(')[0] : 'Curing / Holiday';
+}
+
+function jumpSim(d) { stopPlay(); document.getElementById('sim-slider').value = d; updateTowerSim(d); }
+function togglePlay() {
+  if (playTimer) { stopPlay(); return; }
+  const sl = document.getElementById('sim-slider');
+  if (parseInt(sl.value,10) >= 439) sl.value = 1;
+  document.getElementById('btn-play').textContent = '⏸ Pause';
+  playTimer = setInterval(() => {
+    let v = parseInt(sl.value,10) + 3;
+    if (v >= 439) { v = 439; stopPlay(); }
+    sl.value = v; updateTowerSim(v);
+  }, 85);
+}
+function stopPlay() { if (playTimer) clearInterval(playTimer); playTimer = null; document.getElementById('btn-play').textContent = '▶ Play'; }
+
+// ==================== STEP 4: WHAT-IF ====================
+function updateWhatIf() {
+  const raw = parseInt(document.getElementById('wi-delay').value, 10);
+  const sat = document.getElementById('wi-sat').checked ? 12 : 0;
+  const emv = document.getElementById('wi-emv').checked ? 10 : 0;
+  document.getElementById('wi-delay-val').textContent = `+${raw} Working Days`;
+  const rec = sat + emv;
+  const net = Math.max(0, raw - rec);
+  const buf = 21 - net;
+  const baseF = new Date('2027-07-14T12:00:00');
+  const newF = new Date(baseF.getTime() + Math.round(net * 1.45) * 86400000);
+  const late = Math.max(0, Math.round((newF - new Date('2027-08-15T12:00:00')) / 86400000));
+  const ld = late * 10000;
+
+  document.getElementById('wi-slip').textContent = `+${net}d` + (rec ? ` (−${rec}d recovered)` : '');
+  document.getElementById('wi-buf').textContent = buf >= 0 ? `${buf} Working Days` : `Breached (${Math.abs(buf)}d)`;
+  document.getElementById('wi-late').textContent = `${late} Calendar Days`;
+  document.getElementById('wi-ld').textContent = `$${ld.toLocaleString()}`;
+  document.getElementById('wi-ld').style.color = ld > 0 ? 'var(--red)' : 'var(--green)';
+  document.getElementById('wi-date').textContent = newF.toLocaleDateString('en-CA', {month:'long', day:'numeric', year:'numeric'});
+
+  const box = document.getElementById('wi-box'), tag = document.getElementById('wi-tag'), sum = document.getElementById('wi-sum');
+  if (late === 0 && buf >= 5) { box.className='res-box ok'; tag.textContent='DEADLINE PROTECTED · $0 LD'; sum.textContent=`${buf} working days of buffer remain before August 15, 2027.`; }
+  else if (late === 0) { box.className='res-box warn'; tag.textContent='TIGHT BUFFER WARNING'; sum.textContent=`Only ${buf} working days of buffer remain before August 15, 2027 ($0 LD).`; }
+  else { box.className='res-box breach'; tag.textContent='CONTRACTUAL DEADLINE BREACHED'; sum.textContent=`Finishes ${late} calendar days past August 15 — $${ld.toLocaleString()} in LDs.`; }
+}
+
+renderGantt();
+selectTask('1.5.4');
+updateTowerSim(340);
+updateWhatIf();
+goStep(0);
+</script>
+</body>
+</html>
